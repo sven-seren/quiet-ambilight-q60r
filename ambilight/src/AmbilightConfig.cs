@@ -10,6 +10,7 @@ namespace QuietAmbilight
     {
         public bool OutputEnabled;
         public string WledIp = "";
+        public string DiagTarget = "";   // Wohnzimmer: "IP:Port" für das UDP-Diagnose-Log, leer = aus
         public int WledPort = 21324;
         public int LedCount;
         public int LedTop;
@@ -75,6 +76,7 @@ namespace QuietAmbilight
         {
             OutputEnabled = Bool(v, "outputEnabled", OutputEnabled);
             WledIp = String(v, "wledIp", WledIp).Trim();
+            DiagTarget = String(v, "diagTarget", DiagTarget).Trim();
             WledPort = Int(v, "wledPort", WledPort);
             LedCount = Int(v, "ledCount", LedCount);
             LedTop = Int(v, "ledTop", LedTop);
@@ -151,7 +153,7 @@ namespace QuietAmbilight
         public string ToJson(bool includePassword, bool includeLiveTuning = true)
         {
             var b = new StringBuilder(1024); b.Append("{\n");
-            Add(b, "outputEnabled", OutputEnabled); Add(b, "wledIp", WledIp);
+            Add(b, "outputEnabled", OutputEnabled); Add(b, "wledIp", WledIp); Add(b, "diagTarget", DiagTarget);
             Add(b, "wledPort", WledPort); Add(b, "ledCount", LedCount);
             Add(b, "ledTop", LedTop); Add(b, "ledRight", LedRight);
             Add(b, "ledBottom", LedBottom); Add(b, "ledLeft", LedLeft);

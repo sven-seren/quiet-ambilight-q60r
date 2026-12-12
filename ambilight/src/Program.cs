@@ -172,6 +172,8 @@ namespace QuietAmbilight
                 var sampler = new ZoneSampler(config.ZoneCount, config.BandPercent,
                     config.LedTop, config.LedRight, config.LedBottom, config.LedLeft, config.FollowMovieEdges);
                 var pipeline = new ColorPipeline(config.ZoneCount, config.Smoothing, config.Brightness);
+                DiagLog.SetTarget(config.DiagTarget);
+                int lastW = 0, lastH = 0; long darkUntil = 0, nextDiag = 0;
 
                 bool ppiMode = false;
                 if (config.OutputEnabled)
@@ -254,6 +256,32 @@ namespace QuietAmbilight
                             drmStreak = 0; t = Stopwatch.GetTimestamp();
                             sampler.Sample(frame, config.SampleStride, converter, colors);
                             sampleMs += ElapsedMs(t); haveFrame = true;
+                            // Wohnzimmer (12.12.2026): Beim Senderwechsel liefert die Capture-Lib kurz Bilder mit
+                            // anderer Auflösung bzw. leerer Chroma-Ebene → LEDs würden hell aufblitzen. Stattdessen
+                            // 0,7 s dunkel (die Glättung blendet weich aus und wieder ein).
+                            long nowFrame = Stopwatch.GetTimestamp();
+                            bool geometry = lastW != 0 && (frame.Width != lastW || frame.Height != lastH);
+                            bool emptyChroma = sampler.InvalidChromaPermille > InvalidChromaLimit;
+                            if (geometry || emptyChroma)
+                            {
+                                if (nowFrame >= darkUntil || nowFrame >= nextDiag)
+                                {
+                                    Log("invalid frame: " + frame.Width + "x" + frame.Height + (geometry ? " (was " + lastW + "x" + lastH + ")" : "") +
+                                        " emptyChroma=" + sampler.InvalidChromaPermille + "‰ meanY=" + sampler.MeanY);
+                                    nextDiag = nowFrame + Stopwatch.Frequency / 5;
+                                }
+                                darkUntil = nowFrame + Stopwatch.Frequency * DarkHoldMs / 1000;
+                            }
+                            else if (sampler.InvalidChromaPermille > 0 && nowFrame >= nextDiag)
+                            {
+                                Log("frame: " + frame.Width + "x" + frame.Height + " emptyChroma=" + sampler.InvalidChromaPermille + "‰ meanY=" + sampler.MeanY);
+                                nextDiag = nowFrame + Stopwatch.Frequency;
+                            }
+                            lastW = frame.Width; lastH = frame.Height;
+                            if (nowFrame < darkUntil)
+                            {
+                                Array.Clear(colors.R, 0, colors.Count); Array.Clear(colors.G, 0, colors.Count); Array.Clear(colors.B, 0, colors.Count);
+                            }
                         }
                         else if (rc == -4)
                         {
@@ -393,6 +421,8 @@ namespace QuietAmbilight
                 dataPath = Path.Combine(AppContext.BaseDirectory, "config.json");
             }
         }
+        const int InvalidChromaLimit = 250;   // ‰ leerer Chroma-Werte, ab dem ein Bild als ungültig gilt
+        const int DarkHoldMs = 700;
         static int FailureBackoff(int n) { return n < 2 ? 100 : n < 5 ? 250 : n < 10 ? 500 : 2000; }
         static void Throttle(long start, int fps)
         {

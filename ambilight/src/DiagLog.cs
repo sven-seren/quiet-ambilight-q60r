@@ -16,6 +16,30 @@ namespace QuietAmbilight
 
         public static void Init(string resourceDirectory) { lock (Gate) _resourceDirectory = resourceDirectory; }
 
+        static string _target = "";
+
+        // Wohnzimmer (12.12.2026): Ziel aus der Konfiguration ("IP:Port"), damit das Log ohne Neubau an/aus geht.
+        public static void SetTarget(string target)
+        {
+            target = (target ?? "").Trim();
+            lock (Gate)
+            {
+                if (target == _target) return;
+                _target = target;
+                try { _udp?.Dispose(); } catch { }
+                _udp = null;
+                _tried = target.Length == 0 ? false : true;
+                if (target.Length == 0) return;
+                try
+                {
+                    string[] parts = target.Split(':');
+                    _udp = new UdpClient();
+                    _udp.Connect(parts[0], int.Parse(parts[1]));
+                }
+                catch { _udp = null; }
+            }
+        }
+
         public static void Write(string line)
         {
             try

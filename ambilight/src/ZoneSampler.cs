@@ -60,6 +60,7 @@ namespace QuietAmbilight
                 _nextProbe = Stopwatch.GetTimestamp() + Stopwatch.Frequency / 2;
             }
             if (stride < 1) stride = 1;
+            long allY = 0, allYCount = 0, chromaTotal = 0, chromaInvalid = 0;
             for (int z = 0; z < _zones.Length; z++)
             {
                 ZoneRect q = _zones[z];
@@ -91,19 +92,27 @@ namespace QuietAmbilight
                         int u = line[i], v = line[i + 1];
                         // Wohnzimmer (12.12.2026): libsec-video-capture füllt die Chroma-Ebene bei manchen
                         // Quellauflösungen unten nicht → U=V=0 → kräftiges Grün. Kommt in TV-Video (16..240) nicht vor.
-                        if ((u | v) == 0) continue;
+                        chromaTotal++;
+                        if ((u | v) == 0) { chromaInvalid++; continue; }
                         sumU += u;
                         sumV += v;
                         countC++;
                     }
                 }
 
+                allY += sumY; allYCount += countY;
                 int yy = countY == 0 ? 0 : (int)((sumY + countY / 2) / countY);
                 int uu = countC == 0 ? 128 : (int)((sumU + countC / 2) / countC);
                 int vv = countC == 0 ? 128 : (int)((sumV + countC / 2) / countC);
                 converter.Convert(yy, uu, vv, out output.R[z], out output.G[z], out output.B[z]);
             }
+            InvalidChromaPermille = chromaTotal == 0 ? 0 : (int)(chromaInvalid * 1000 / chromaTotal);
+            MeanY = allYCount == 0 ? 0 : (int)(allY / allYCount);
         }
+
+        // Wohnzimmer (12.12.2026): Kennzahlen des letzten Bilds für die Erkennung ungültiger Bilder (Senderwechsel)
+        public int InvalidChromaPermille { get; private set; }
+        public int MeanY { get; private set; }
 
         unsafe void Probe(NativeFrame frame, byte* yPlane, byte* cPlane, ColorConverter converter)
         {

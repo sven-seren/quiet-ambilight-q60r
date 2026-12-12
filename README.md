@@ -19,6 +19,9 @@ Other models are untested.
   (U = V = 0, which shows up as bright green). Such samples are ignored.
 - **HDR conversion off by default:** the Q60R capture delivers SDR; treating it as HDR (PQ) pushed bright colours
   towards white.
+- **Channel switching:** a frame with a different resolution or a mostly empty chroma plane fades the LEDs to
+  dark for 0.7 s instead of flashing.
+- **Optional UDP diagnostics** without rebuilding: set `diagTarget` to `IP:port` in the config (empty = off).
 - **Browser setup without a one-time code** (see `ambilight/README.md`).
 - **Mounting clips** for a 10 mm WS2812B strip behind the TV (`mount/`, OpenSCAD + STL).
 
