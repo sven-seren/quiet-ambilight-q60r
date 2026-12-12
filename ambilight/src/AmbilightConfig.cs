@@ -30,7 +30,7 @@ namespace QuietAmbilight
         public bool PpiAreaSampling;
         public int Smoothing = 35;
         public int Brightness = 100;
-        public bool Hdr = true;
+        public bool Hdr = false;   // Wohnzimmer: Q60R liefert SDR; HDR-Umrechnung bleichte Farben aus (12.12.2026)
         public int HdrReferenceNits = 203;
         public int PpiZones = 8;
         public bool MqttEnabled;

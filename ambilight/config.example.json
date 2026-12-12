@@ -19,7 +19,7 @@
   "bandPercent": 8,
   "smoothing": 35,
   "brightness": 100,
-  "hdr": true,
+  "hdr": false,
   "hdrReferenceNits": 203,
   "ppiZones": 8,
   "mqttEnabled": false,

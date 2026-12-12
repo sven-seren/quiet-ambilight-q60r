@@ -17,6 +17,8 @@ Other models are untested.
   falls back to its own state (e.g. a warm white preset).
 - **No green bottom edge:** for some source resolutions the library leaves the lower chroma rows empty
   (U = V = 0, which shows up as bright green). Such samples are ignored.
+- **HDR conversion off by default:** the Q60R capture delivers SDR; treating it as HDR (PQ) pushed bright colours
+  towards white.
 - **Browser setup without a one-time code** (see `ambilight/README.md`).
 - **Mounting clips** for a 10 mm WS2812B strip behind the TV (`mount/`, OpenSCAD + STL).
 
