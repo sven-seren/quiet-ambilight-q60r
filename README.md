@@ -33,6 +33,9 @@ Other models are untested.
 - ESP32 controller running WLED 16, data pin with level shifter, 5 V supply, WLED current limit 8 A
 - In WLED: enable *Force max brightness* for realtime data and set the brightness in the TV app instead,
   so the warm white preset keeps its own brightness.
+- In WLED: leave gamma correction on for realtime data (*Sync Interfaces* → *Disable realtime gamma correction*
+  unchecked). The service sends gamma-encoded video colours; without WLED's gamma (2.2) dark and mid tones look
+  washed out, and reds and oranges turn pink or violet.
 
 ## Build and install
 
