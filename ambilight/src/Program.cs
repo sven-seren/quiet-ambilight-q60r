@@ -173,7 +173,8 @@ namespace QuietAmbilight
                     config.LedTop, config.LedRight, config.LedBottom, config.LedLeft, config.FollowMovieEdges);
                 var pipeline = new ColorPipeline(config.ZoneCount, config.Smoothing, config.Brightness);
                 DiagLog.SetTarget(config.DiagTarget);
-                int lastW = 0, lastH = 0; long darkUntil = 0, nextDiag = 0;
+                int lastW = 0, lastH = 0; long nextDiag = 0;
+                var lastGood = new FrameColors(config.ZoneCount); bool haveLastGood = false, holding = false; long lastGoodAt = 0;
 
                 bool ppiMode = false;
                 if (config.OutputEnabled)
@@ -256,21 +257,23 @@ namespace QuietAmbilight
                             drmStreak = 0; t = Stopwatch.GetTimestamp();
                             sampler.Sample(frame, config.SampleStride, converter, colors);
                             sampleMs += ElapsedMs(t); haveFrame = true;
-                            // Wohnzimmer (12.12.2026): Beim Senderwechsel liefert die Capture-Lib kurz Bilder mit
-                            // anderer Auflösung bzw. leerer Chroma-Ebene → LEDs würden hell aufblitzen. Stattdessen
-                            // 0,7 s dunkel (die Glättung blendet weich aus und wieder ein).
+                            // Wohnzimmer (12.12.2026): Die Capture-Lib liefert zwischendurch Bilder mit anderer Auflösung
+                            // und leerer Chroma-Ebene (am Q60R z. B. alle 10 s ~1 s lang 960x540 statt 720x540, 38 % leer).
+                            // Solche Bilder werden übersprungen: die letzten gültigen Farben bleiben stehen. (Vorher: 0,7 s
+                            // dunkel – das ließ das Ambilight alle 10 s schwarz werden.) Ein reiner Auflösungswechsel mit
+                            // gültiger Chroma ist ein normales Bild.
                             long nowFrame = Stopwatch.GetTimestamp();
                             bool geometry = lastW != 0 && (frame.Width != lastW || frame.Height != lastH);
                             bool emptyChroma = sampler.InvalidChromaPermille > InvalidChromaLimit;
-                            if (geometry || emptyChroma)
+                            if (emptyChroma || geometry)
                             {
-                                if (nowFrame >= darkUntil || nowFrame >= nextDiag)
+                                if (nowFrame >= nextDiag || geometry)
                                 {
-                                    Log("invalid frame: " + frame.Width + "x" + frame.Height + (geometry ? " (was " + lastW + "x" + lastH + ")" : "") +
+                                    Log((emptyChroma ? "skipped frame: " : "frame size: ") + frame.Width + "x" + frame.Height +
+                                        (geometry ? " (was " + lastW + "x" + lastH + ")" : "") +
                                         " emptyChroma=" + sampler.InvalidChromaPermille + "‰ meanY=" + sampler.MeanY);
-                                    nextDiag = nowFrame + Stopwatch.Frequency / 5;
+                                    nextDiag = nowFrame + Stopwatch.Frequency;
                                 }
-                                darkUntil = nowFrame + Stopwatch.Frequency * DarkHoldMs / 1000;
                             }
                             else if (sampler.InvalidChromaPermille > 0 && nowFrame >= nextDiag)
                             {
@@ -278,9 +281,26 @@ namespace QuietAmbilight
                                 nextDiag = nowFrame + Stopwatch.Frequency;
                             }
                             lastW = frame.Width; lastH = frame.Height;
-                            if (nowFrame < darkUntil)
+                            // Wohnzimmer (12.12.2026, Wunsch User): Beim Senderwechsel zeigt der TV kurz Schwarz. Dann die
+                            // letzten Farben bis HoldMaxMs halten und mit dem neuen Sender weich weitermachen. Bleibt es
+                            // länger schwarz (echte dunkle Szene), wird auch dunkel.
+                            bool blackFrame = !emptyChroma && sampler.MeanY <= BlackMeanY;
+                            if (emptyChroma)
                             {
-                                Array.Clear(colors.R, 0, colors.Count); Array.Clear(colors.G, 0, colors.Count); Array.Clear(colors.B, 0, colors.Count);
+                                if (haveLastGood) CopyColors(lastGood, colors); else colors.Clear();
+                            }
+                            else if (blackFrame)
+                            {
+                                bool hold = haveLastGood && nowFrame - lastGoodAt < Stopwatch.Frequency * HoldMaxMs / 1000;
+                                if (hold) CopyColors(lastGood, colors);
+                                if (hold != holding) Log(hold ? "black frame: holding colors (meanY=" + sampler.MeanY + ")" : "black frame: hold expired");
+                                holding = hold;
+                            }
+                            else
+                            {
+                                if (holding) Log("picture back after " + ((nowFrame - lastGoodAt) * 1000 / Stopwatch.Frequency) + " ms (meanY=" + sampler.MeanY + ")");
+                                holding = false;
+                                CopyColors(colors, lastGood); haveLastGood = true; lastGoodAt = nowFrame;
                             }
                         }
                         else if (rc == -4)
@@ -313,6 +333,13 @@ namespace QuietAmbilight
                         warmingUp = !haveFrame && ppi != null && ppi.Error == null;
                     }
 
+                    if (!haveFrame && !ppiMode && haveLastGood &&
+                        Stopwatch.GetTimestamp() - lastGoodAt < Stopwatch.Frequency * HoldMaxMs / 1000)
+                    {
+                        // Wohnzimmer: kein Bild (z. B. Senderwechsel) → letzte Farben halten, siehe oben.
+                        if (!holding) Log("no frame: holding colors");
+                        holding = true; CopyColors(lastGood, colors); haveFrame = true;
+                    }
                     if (!haveFrame)
                     {
                         long now = Stopwatch.GetTimestamp();
@@ -421,8 +448,16 @@ namespace QuietAmbilight
                 dataPath = Path.Combine(AppContext.BaseDirectory, "config.json");
             }
         }
+        static void CopyColors(FrameColors from, FrameColors to)
+        {
+            Buffer.BlockCopy(from.R, 0, to.R, 0, to.Count);
+            Buffer.BlockCopy(from.G, 0, to.G, 0, to.Count);
+            Buffer.BlockCopy(from.B, 0, to.B, 0, to.Count);
+        }
+
+        const int BlackMeanY = 24;          // mittlere Luma (roh, Schwarz ≈ 16), bis zu der ein Bild als schwarz gilt
+        const int HoldMaxMs = 2500;         // so lange bleiben beim Senderwechsel die letzten Farben stehen
         const int InvalidChromaLimit = 250;   // ‰ leerer Chroma-Werte, ab dem ein Bild als ungültig gilt
-        const int DarkHoldMs = 700;
         static int FailureBackoff(int n) { return n < 2 ? 100 : n < 5 ? 250 : n < 10 ? 500 : 2000; }
         static void Throttle(long start, int fps)
         {
