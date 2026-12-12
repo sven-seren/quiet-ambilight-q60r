@@ -24,6 +24,12 @@ Other models are untested.
   Frames with a mostly empty chroma plane (the Q60R capture library delivers ~1 s of them every 10 s) are
   skipped and the last colors stay.
 - **Optional UDP diagnostics** without rebuilding: set `diagTarget` to `IP:port` in the config (empty = off).
+- **Raw frame dump** for debugging colours: `GET /api/dump` on the loopback settings API (127.0.0.1:8798, e.g. via
+  `sdb forward tcp:18798 tcp:8798` plus the `X-Quiet-Ambilight-Key` header) returns the capture struct and the
+  Y and C planes of the next frame as Base64 JSON. Not reachable from the LAN.
+- **Known limitation:** in Ambient Mode the capture library delivers a valid luma plane but an unusable chroma
+  plane (U/V around 170 across the whole picture, lower half empty), so the LEDs show a constant purple there.
+  Live TV, apps and streaming are not affected.
 - **Browser setup without a one-time code** (see `ambilight/README.md`).
 - **Mounting clips** for a 10 mm WS2812B strip behind the TV (`mount/`, OpenSCAD + STL).
 

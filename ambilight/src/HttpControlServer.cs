@@ -136,6 +136,9 @@ namespace QuietAmbilight
                         AmbilightConfig saved = _store.Update(FlatJson.Parse(body));
                         _reload();
                         return (200, saved.ToJson(false));
+                    case "GET /api/dump" when !lan:
+                        string dump = AmbilightService.RequestDump();
+                        return dump == null ? (500, "{\"error\":\"no frame\"}") : (200, dump);
                     case "POST /api/test":
                         _test(FlatJson.Parse(body).TryGetValue("color", out string color) ? color : "off");
                         return (200, "{\"ok\":true}");

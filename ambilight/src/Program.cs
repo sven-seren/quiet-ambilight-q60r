@@ -82,6 +82,14 @@ namespace QuietAmbilight
         static volatile bool _stop;
         static int _configRevision;
         static string _testColor;
+        static volatile bool _dumpRequest; static string _dumpResult;
+        static readonly ManualResetEventSlim DumpReady = new ManualResetEventSlim(false);
+        public static string RequestDump()
+        {
+            _dumpResult = null; DumpReady.Reset(); _dumpRequest = true;
+            DumpReady.Wait(3000); _dumpRequest = false;
+            return _dumpResult;
+        }
         static WledDrgb _wled;
         static ConfigStore _store;
         static AmbilightConfig _currentConfig;
@@ -255,6 +263,7 @@ namespace QuietAmbilight
                         if (rc == 0)
                         {
                             drmStreak = 0; t = Stopwatch.GetTimestamp();
+                            if (_dumpRequest) { _dumpRequest = false; try { _dumpResult = capture.DumpJson(frame); } catch (Exception e) { _dumpResult = "{\"error\":\"" + e.GetType().Name + "\"}"; } DumpReady.Set(); }
                             sampler.Sample(frame, config.SampleStride, converter, colors);
                             sampleMs += ElapsedMs(t); haveFrame = true;
                             // Wohnzimmer (12.12.2026): Die Capture-Lib liefert zwischendurch Bilder mit anderer Auflösung

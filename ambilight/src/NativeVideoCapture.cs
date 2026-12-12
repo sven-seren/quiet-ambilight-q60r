@@ -155,6 +155,18 @@ namespace QuietAmbilight
             return 0;
         }
 
+        // Wohnzimmer (12.12.2026): Rohdaten des letzten Bilds für die Fehlersuche (Ambient-Modus lila).
+        public string DumpJson(NativeFrame frame)
+        {
+            byte[] st = new byte[StructBytes]; Marshal.Copy(_parameters, st, 0, StructBytes);
+            int yLen = frame.YStride * frame.Height, cLen = frame.CStride * frame.Height;
+            byte[] y = new byte[yLen]; Marshal.Copy(_y, y, 0, yLen);
+            byte[] c = new byte[cLen]; Marshal.Copy(_c, c, 0, cLen);
+            return "{\"width\":" + frame.Width + ",\"height\":" + frame.Height + ",\"yStride\":" + frame.YStride +
+                ",\"cStride\":" + frame.CStride + ",\"struct\":\"" + Convert.ToBase64String(st) + "\",\"y\":\"" +
+                Convert.ToBase64String(y) + "\",\"c\":\"" + Convert.ToBase64String(c) + "\"}";
+        }
+
         public void Dispose()
         {
             if (_disposed) return;
