@@ -218,6 +218,8 @@ internal static class TestMain
                 string page = Http(8799, "GET / HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n");
                 if (!page.StartsWith("HTTP/1.1 200", StringComparison.Ordinal) || !page.Contains("Quiet Ambilight"))
                     throw new Exception("LAN page unavailable");
+                if (!page.Contains("rel='icon' type='image/png' href='data:image/png;base64,iVBOR"))
+                    throw new Exception("LAN page has no app icon");
                 string config = Http(8799, "GET /api/config HTTP/1.1\r\nHost: 127.0.0.1:8799\r\nConnection: close\r\n\r\n");
                 if (!config.StartsWith("HTTP/1.1 200", StringComparison.Ordinal)) throw new Exception("LAN API rejected same-origin request");
                 string sameOrigin = Http(8799, "GET /api/config HTTP/1.1\r\nHost: 127.0.0.1:8799\r\nOrigin: http://127.0.0.1:8799\r\nConnection: close\r\n\r\n");
