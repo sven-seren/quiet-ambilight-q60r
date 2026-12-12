@@ -1,0 +1,60 @@
+# Quiet Ambilight for Samsung Q60R (Tizen 5.0)
+
+Ambilight for a 2019 Samsung QLED TV: a Tizen .NET service grabs the picture edges on the TV and streams
+the colors to a WLED controller over UDP (DRGB). No HDMI grabber, works with the built-in tuner and TV apps.
+
+This is a fork of [charlyschulte/quiet-ambilight](https://github.com/charlyschulte/quiet-ambilight)
+(MIT), which targets 2024 models on Tizen 9. It was adapted and tested on a **GQ55Q60R (Tizen 5.0)**.
+Other models are untested.
+
+## What this fork changes
+
+- **Tizen 5.0 build** (`tizen50`) with replacements for APIs missing in the old .NET runtime.
+- **Legacy capture library:** 2019 TVs do not ship `libvideo-capture`; the service uses
+  `/usr/lib/libsec-video-capture.so.0.1.0` with a UHD-sized buffer.
+- **Standby detection:** in standby the capture library returns noise. The service polls the TV's own
+  `http://127.0.0.1:8001/api/v2/` every 2 s and stops sending while `PowerState` is not `on`, so WLED
+  falls back to its own state (e.g. a warm white preset).
+- **No green bottom edge:** for some source resolutions the library leaves the lower chroma rows empty
+  (U = V = 0, which shows up as bright green). Such samples are ignored.
+- **Browser setup without a one-time code** (see `ambilight/README.md`).
+- **Mounting clips** for a 10 mm WS2812B strip behind the TV (`mount/`, OpenSCAD + STL).
+
+## Hardware used
+
+- WS2812B, 5 V, 60 LEDs/m, 220 LEDs (71 / 39 / 71 / 39), corners soldered
+- ESP32 controller running WLED 16, data pin with level shifter, 5 V supply, WLED current limit 8 A
+- In WLED: enable *Force max brightness* for realtime data and set the brightness in the TV app instead,
+  so the warm white preset keeps its own brightness.
+
+## Build and install
+
+You need the .NET 10 SDK, Tizen Studio with the Samsung TV extensions and your own Samsung certificate.
+**Sign with a partner-level distributor certificate**; with a public certificate the service does not
+start on boot.
+
+```sh
+dotnet run --project ambilight/tests/QuietAmbilight.Tests.csproj   # unit tests
+python3 ambilight/build-settings-wgt.py                             # creates the local settings key
+dotnet build ambilight/QuietAmbilight.csproj -c Release
+tizen package -t tpk -s <your-profile> -- ambilight/bin/Release/tizen50/org.quiethome.ambilight-0.2.20.tpk
+tizen install -n org.quiethome.ambilight-0.2.20.tpk -- ambilight/bin/Release/tizen50 -t <your-tv>
+# settings app: copy ambilight/settings-ui to a folder, then
+tizen package -t wgt -s <your-profile> -- <folder>
+```
+
+Before replacing the service, switch off "Ambilight aktiv" in the settings app: replacing it in the middle
+of a capture call can hang the TV's scaler until the TV is unplugged.
+
+Then open the app "Quiet Ambilight" on the TV, enter the WLED IP and the LEDs per side, and use
+*LED-Seiten prüfen* to check start corner and direction. The TV app and code comments are partly German.
+
+`tools/wled-attrappe.py` is a small WLED stand-in that prints the received colors, useful for testing
+without LEDs.
+
+## License
+
+MIT, see `LICENSE`. Parts are adapted from
+[RitwickVerma/TizenAmbilight](https://github.com/RitwickVerma/TizenAmbilight) (MIT,
+`licenses/TizenAmbilight-MIT.txt`); the UHD buffer idea for the legacy library comes from TizenHalo (MIT).
+Not affiliated with Samsung. Use at your own risk.
