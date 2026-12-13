@@ -21,6 +21,8 @@ Other models are untested.
   towards white.
 - **Channel switching:** when the picture turns black or no frames arrive, the last colors are held for up to
   2.5 s and then blend smoothly into the new channel (longer black = a real dark scene, LEDs go dark).
+  Colors are only held when the picture before was clearly bright; in dark scenes the mean luma hovers around the
+  black threshold and the LEDs would otherwise toggle between old and current colors.
   Frames with a mostly empty chroma plane (the Q60R capture library delivers ~1 s of them every 10 s) are
   skipped and the last colors stay.
 - **Optional UDP diagnostics** without rebuilding: set `diagTarget` to `IP:port` in the config (empty = off).

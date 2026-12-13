@@ -182,7 +182,7 @@ namespace QuietAmbilight
                 var pipeline = new ColorPipeline(config.ZoneCount, config.Smoothing, config.Brightness);
                 DiagLog.SetTarget(config.DiagTarget);
                 int lastW = 0, lastH = 0; long nextDiag = 0;
-                var lastGood = new FrameColors(config.ZoneCount); bool haveLastGood = false, holding = false; long lastGoodAt = 0;
+                var lastGood = new FrameColors(config.ZoneCount); bool haveLastGood = false, holding = false, holdArmed = false; long lastGoodAt = 0;
 
                 bool ppiMode = false;
                 if (config.OutputEnabled)
@@ -293,6 +293,9 @@ namespace QuietAmbilight
                             // Wohnzimmer (12.12.2026, Wunsch User): Beim Senderwechsel zeigt der TV kurz Schwarz. Dann die
                             // letzten Farben bis HoldMaxMs halten und mit dem neuen Sender weich weitermachen. Bleibt es
                             // länger schwarz (echte dunkle Szene), wird auch dunkel.
+                            // 13.12.2026: Nur halten, wenn das letzte gültige Bild deutlich hell war (holdArmed). In dunklen
+                            // Szenen pendelt meanY um die Schwelle (23–26) → vorher ständiger Wechsel zwischen alten und
+                            // aktuellen Farben (LEDs gingen periodisch an/aus, z. B. bei schwarzem Filmvorspann mit Text).
                             bool blackFrame = !emptyChroma && sampler.MeanY <= BlackMeanY;
                             if (emptyChroma)
                             {
@@ -300,7 +303,7 @@ namespace QuietAmbilight
                             }
                             else if (blackFrame)
                             {
-                                bool hold = haveLastGood && nowFrame - lastGoodAt < Stopwatch.Frequency * HoldMaxMs / 1000;
+                                bool hold = haveLastGood && (holdArmed || holding) && nowFrame - lastGoodAt < Stopwatch.Frequency * HoldMaxMs / 1000;
                                 if (hold) CopyColors(lastGood, colors);
                                 if (hold != holding) Log(hold ? "black frame: holding colors (meanY=" + sampler.MeanY + ")" : "black frame: hold expired");
                                 holding = hold;
@@ -310,6 +313,7 @@ namespace QuietAmbilight
                                 if (holding) Log("picture back after " + ((nowFrame - lastGoodAt) * 1000 / Stopwatch.Frequency) + " ms (meanY=" + sampler.MeanY + ")");
                                 holding = false;
                                 CopyColors(colors, lastGood); haveLastGood = true; lastGoodAt = nowFrame;
+                                holdArmed = sampler.MeanY >= HoldArmMeanY;
                             }
                         }
                         else if (rc == -4)
@@ -465,6 +469,7 @@ namespace QuietAmbilight
         }
 
         const int BlackMeanY = 24;          // mittlere Luma (roh, Schwarz ≈ 16), bis zu der ein Bild als schwarz gilt
+        const int HoldArmMeanY = 36;        // so hell muss das letzte Bild gewesen sein, damit Schwarz die Farben hält
         const int HoldMaxMs = 2500;         // so lange bleiben beim Senderwechsel die letzten Farben stehen
         const int InvalidChromaLimit = 250;   // ‰ leerer Chroma-Werte, ab dem ein Bild als ungültig gilt
         static int FailureBackoff(int n) { return n < 2 ? 100 : n < 5 ? 250 : n < 10 ? 500 : 2000; }
