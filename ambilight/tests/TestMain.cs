@@ -41,6 +41,7 @@ internal static class TestMain
         Run("static contrast across taps does not look like a cut", AreaStaticContrast);
         Run("unsafe NV12 sampling", Nv12Sampling);
         Run("missing chroma rows do not turn green", MissingChromaNeutral);
+        Run("movie edges survive short frames with other size and empty chroma", MovieEdgesSurviveGlitchFrames);
         Run("hot path allocates no frames", HotPathAllocations);
         Console.WriteLine("PASSED " + _passed + " FAILED " + _failed);
         if (_failed != 0) Environment.Exit(1);
@@ -483,6 +484,53 @@ internal static class TestMain
             for (int i = 0; i < output.Count; i++)
                 if (output.G[i] - output.R[i] > 3 || output.G[i] - output.B[i] > 3)
                     throw new Exception("zone " + i + " turned green: " + output.R[i] + "/" + output.G[i] + "/" + output.B[i]);
+        }
+        finally { Marshal.FreeHGlobal(py); Marshal.FreeHGlobal(pc); }
+    }
+
+    // Wohnzimmer (13.12.2026): Am Q60R liefert die Capture-Lib alle 10 s ~1 s lang 960x540 statt 720x540 mit 38 %
+    // leerer Chroma. Das darf die erkannten Filmbalken weder zurücksetzen noch verändern.
+    static void MovieEdgesSurviveGlitchFrames()
+    {
+        var sampler = new ZoneSampler(220, 8, 71, 39, 71, 39, true);
+        var output = new FrameColors(220);
+        var converter = new ColorConverter(false, 203);
+        var sw = Stopwatch.StartNew();
+        while (sampler.PictureInsetPercent != 13)
+        {
+            if (sw.ElapsedMilliseconds > 5000) throw new Exception("bars not detected, inset " + sampler.PictureInsetPercent);
+            SampleTestFrame(sampler, 720, 540, 66, 0, converter, output);
+            Thread.Sleep(40);
+        }
+        sw.Restart();
+        while (sw.ElapsedMilliseconds < 1300)
+        {
+            SampleTestFrame(sampler, 960, 540, 0, 38, converter, output);
+            Equal(13, sampler.PictureInsetPercent);
+            Thread.Sleep(40);
+        }
+        SampleTestFrame(sampler, 720, 540, 66, 0, converter, output);
+        Equal(13, sampler.PictureInsetPercent);
+    }
+
+    static void SampleTestFrame(ZoneSampler sampler, int width, int height, int barRows, int emptyChromaPercent,
+                                ColorConverter converter, FrameColors output)
+    {
+        byte[] y = new byte[width * height];
+        byte[] c = new byte[width * height / 2];
+        for (int row = 0; row < height; row++)
+            Array.Fill(y, row < barRows || row >= height - barRows ? (byte)16 : (byte)150, row * width, width);
+        int validChromaRows = height / 2 * (100 - emptyChromaPercent) / 100;
+        Array.Fill(c, (byte)128, 0, validChromaRows * width);
+        IntPtr py = Marshal.AllocHGlobal(y.Length);
+        IntPtr pc = Marshal.AllocHGlobal(c.Length);
+        try
+        {
+            Marshal.Copy(y, 0, py, y.Length); Marshal.Copy(c, 0, pc, c.Length);
+            NativeFrame frame;
+            frame.Y = py; frame.C = pc; frame.Width = width; frame.Height = height;
+            frame.YStride = width; frame.CStride = width;
+            sampler.Sample(frame, 3, converter, output);
         }
         finally { Marshal.FreeHGlobal(py); Marshal.FreeHGlobal(pc); }
     }

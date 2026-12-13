@@ -44,22 +44,31 @@ namespace QuietAmbilight
             if (output == null || output.Count != _zoneCount) throw new ArgumentException("zone count mismatch");
             byte* yPlane = (byte*)frame.Y.ToPointer();
             byte* cPlane = (byte*)frame.C.ToPointer();
+            // Wohnzimmer (13.12.2026): Die Filmränder sind Prozentwerte und gelten unabhängig von der Auflösung. Ein
+            // Größenwechsel baut nur die Zonen neu, statt die Erkennung zurückzusetzen (die Capture-Lib schiebt am Q60R
+            // alle 10 s ~1 s lang 960x540-Bilder ein; vorher war der erkannte Rand danach jedes Mal weg).
             if (_zones == null || _width != frame.Width || _height != frame.Height)
-            {
-                if (_pictureEdges != null) _pictureEdges = new PictureEdgeDetector();
-                _nextProbe = 0;
                 Build(frame.Width, frame.Height);
-            }
-            if (_pictureEdges != null && Stopwatch.GetTimestamp() >= _nextProbe)
+            if (stride < 1) stride = 1;
+            SampleZones(frame, yPlane, cPlane, stride, converter, output);
+            // Ränder erst nach der Abtastung prüfen, damit Bilder mit leerer Chroma (gelten als ungültig) die Erkennung
+            // nicht beeinflussen. Ändert sich ein Rand, wird dasselbe Bild mit den neuen Zonen noch einmal abgetastet.
+            if (_pictureEdges != null && InvalidChromaPermille <= InvalidChromaLimit && Stopwatch.GetTimestamp() >= _nextProbe)
             {
                 int previousInset = PictureInsetPercent;
                 int previousSideInset = PictureSideInsetPercent;
                 Probe(frame, yPlane, cPlane, converter);
                 if (previousInset != PictureInsetPercent || previousSideInset != PictureSideInsetPercent)
+                {
                     Build(frame.Width, frame.Height);
+                    SampleZones(frame, yPlane, cPlane, stride, converter, output);
+                }
                 _nextProbe = Stopwatch.GetTimestamp() + Stopwatch.Frequency / 2;
             }
-            if (stride < 1) stride = 1;
+        }
+
+        unsafe void SampleZones(NativeFrame frame, byte* yPlane, byte* cPlane, int stride, ColorConverter converter, FrameColors output)
+        {
             long allY = 0, allYCount = 0, chromaTotal = 0, chromaInvalid = 0;
             for (int z = 0; z < _zones.Length; z++)
             {
@@ -112,6 +121,7 @@ namespace QuietAmbilight
 
         // Wohnzimmer (12.12.2026): Kennzahlen des letzten Bilds für die Erkennung ungültiger Bilder (Senderwechsel)
         public int InvalidChromaPermille { get; private set; }
+        public const int InvalidChromaLimit = 250;   // ‰ leerer Chroma-Werte, ab dem ein Bild als ungültig gilt
         public int MeanY { get; private set; }
 
         unsafe void Probe(NativeFrame frame, byte* yPlane, byte* cPlane, ColorConverter converter)

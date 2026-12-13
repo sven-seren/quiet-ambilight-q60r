@@ -135,7 +135,7 @@ namespace QuietAmbilight
                 DiagLog.Init(Path.GetDirectoryName(resourcePath));
                 string settingsKey = File.ReadAllText(Path.Combine(Path.GetDirectoryName(resourcePath), "settings.key")).Trim();
                 _store = new ConfigStore(resourcePath, dataPath);
-                http = new HttpControlServer(_store, settingsKey, RequestReload, RequestTest);
+                http = new HttpControlServer(_store, settingsKey, RequestReload, RequestTest, RequestDump);
                 http.Start();
                 _settingsServer = http;
                 Log("starting 0.2.20; loopback settings API on 127.0.0.1:8798");
@@ -273,7 +273,7 @@ namespace QuietAmbilight
                             // gültiger Chroma ist ein normales Bild.
                             long nowFrame = Stopwatch.GetTimestamp();
                             bool geometry = lastW != 0 && (frame.Width != lastW || frame.Height != lastH);
-                            bool emptyChroma = sampler.InvalidChromaPermille > InvalidChromaLimit;
+                            bool emptyChroma = sampler.InvalidChromaPermille > ZoneSampler.InvalidChromaLimit;
                             if (emptyChroma || geometry)
                             {
                                 if (nowFrame >= nextDiag || geometry)
@@ -471,7 +471,6 @@ namespace QuietAmbilight
         const int BlackMeanY = 24;          // mittlere Luma (roh, Schwarz ≈ 16), bis zu der ein Bild als schwarz gilt
         const int HoldArmMeanY = 36;        // so hell muss das letzte Bild gewesen sein, damit Schwarz die Farben hält
         const int HoldMaxMs = 2500;         // so lange bleiben beim Senderwechsel die letzten Farben stehen
-        const int InvalidChromaLimit = 250;   // ‰ leerer Chroma-Werte, ab dem ein Bild als ungültig gilt
         static int FailureBackoff(int n) { return n < 2 ? 100 : n < 5 ? 250 : n < 10 ? 500 : 2000; }
         static void Throttle(long start, int fps)
         {

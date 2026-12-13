@@ -18,6 +18,7 @@ namespace QuietAmbilight
         readonly byte[] _key;
         readonly Action _reload;
         readonly Action<string> _test;
+        readonly Func<string> _dump;
         readonly object _lanGate = new object();
         TcpListener _listener;
         Thread _thread;
@@ -27,11 +28,11 @@ namespace QuietAmbilight
         DateTime _lanExpiresUtc;
         volatile bool _stop;
 
-        public HttpControlServer(ConfigStore store, string key, Action reload, Action<string> test)
+        public HttpControlServer(ConfigStore store, string key, Action reload, Action<string> test, Func<string> dump = null)
         {
             if (key.Length != 64) throw new ArgumentException("Settings key must contain 64 hex characters.");
             _key = Encoding.ASCII.GetBytes(key);
-            _store = store; _reload = reload; _test = test;
+            _store = store; _reload = reload; _test = test; _dump = dump;
         }
 
         public void Start()
@@ -137,7 +138,7 @@ namespace QuietAmbilight
                         _reload();
                         return (200, saved.ToJson(false));
                     case "GET /api/dump" when !lan:
-                        string dump = AmbilightService.RequestDump();
+                        string dump = _dump?.Invoke();
                         return dump == null ? (500, "{\"error\":\"no frame\"}") : (200, dump);
                     case "POST /api/test":
                         _test(FlatJson.Parse(body).TryGetValue("color", out string color) ? color : "off");
