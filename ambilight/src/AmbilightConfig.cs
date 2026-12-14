@@ -22,7 +22,9 @@ namespace QuietAmbilight
         public int ZoneCount = 73;
         public int MapOffset;
         public bool MapReverse;
-        public int CaptureWidth = 960;
+        // Wohnzimmer (14.12.2026): Q60R schafft bei 960x540 nur ~12 fps und schiebt alle 10 s 960x540-Bilder mit leerer
+        // Chroma ein; bei 720x540 (liefert die Lib ohnehin) 16 fps und keine Störbilder.
+        public int CaptureWidth = 720;
         public int CaptureHeight = 540;
         public int SampleStride = 3;
         public int TargetFps = 60;

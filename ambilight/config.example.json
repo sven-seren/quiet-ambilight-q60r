@@ -12,7 +12,7 @@
   "zoneCount": 73,
   "mapOffset": 0,
   "mapReverse": false,
-  "captureWidth": 960,
+  "captureWidth": 720,
   "captureHeight": 540,
   "sampleStride": 3,
   "targetFps": 60,

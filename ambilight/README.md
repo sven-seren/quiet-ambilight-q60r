@@ -32,7 +32,7 @@ control; Quiet Ambilight takes realtime control only while it is enabled.
 
 ## Performance design
 
-- `secvideo_api_capture_video_main` fills reusable 960x540 NV12 buffers.
+- `secvideo_api_capture_video_main` fills reusable NV12 buffers (requested size 720x540 by default).
 - The zone sampler reads those unmanaged buffers through ARM pointer arithmetic. It does not call
   `Marshal.Copy`, allocate a frame, encode a file, or decode a PNG.
 - Perimeter geometry, output buffers, tone curves and the UDP socket are reused.

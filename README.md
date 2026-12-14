@@ -23,8 +23,11 @@ Other models are untested.
   2.5 s and then blend smoothly into the new channel (longer black = a real dark scene, LEDs go dark).
   Colors are only held when the picture before was clearly bright; in dark scenes the mean luma hovers around the
   black threshold and the LEDs would otherwise toggle between old and current colors.
-  Frames with a mostly empty chroma plane (the Q60R capture library delivers ~1 s of them every 10 s) are
-  skipped and the last colors stay.
+  Frames with a mostly empty chroma plane are skipped and the last colors stay (safety net; with the default
+  capture size below they no longer showed up).
+- **Capture size 720x540 by default** (upstream: 960x540). Measured on the Q60R: a 960x540 request takes ~83 ms per
+  frame (12 fps), and every 10 s the library returns ~1 s of 960x540 frames with an empty chroma plane. With 720x540
+  it takes ~60 ms (16 fps) and none appeared in a 60 s check. Smaller sizes (down to 320x180) were not faster.
 - **Optional UDP diagnostics** without rebuilding: set `diagTarget` to `IP:port` in the config (empty = off).
 - **Raw frame dump** for debugging colours: `GET /api/dump` on the loopback settings API (127.0.0.1:8798, e.g. via
   `sdb forward tcp:18798 tcp:8798` plus the `X-Quiet-Ambilight-Key` header) returns the capture struct and the
