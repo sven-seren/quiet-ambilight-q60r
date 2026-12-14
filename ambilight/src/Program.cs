@@ -181,6 +181,7 @@ namespace QuietAmbilight
                     config.LedTop, config.LedRight, config.LedBottom, config.LedLeft, config.FollowMovieEdges,
                     config.LedInsetX, config.LedInsetY);
                 var pipeline = new ColorPipeline(config.ZoneCount, config.Smoothing, config.Brightness);
+                pipeline.SetColorBalance(config.RedGain, config.GreenGain, config.BlueGain);
                 DiagLog.SetTarget(config.DiagTarget);
                 int lastW = 0, lastH = 0; long nextDiag = 0;
                 var lastGood = new FrameColors(config.ZoneCount); bool haveLastGood = false, holding = false, holdArmed = false; long lastGoodAt = 0;
@@ -234,6 +235,7 @@ namespace QuietAmbilight
                         if (!config.CanApplyLive(next)) break;
                         config = next;
                         pipeline.SetTuning(config.Smoothing, config.Brightness);
+                        pipeline.SetColorBalance(config.RedGain, config.GreenGain, config.BlueGain);
                         lock (ConfigGate) _currentConfig = config;
                         revision = pending;
                     }

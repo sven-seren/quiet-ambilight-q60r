@@ -28,6 +28,7 @@ internal static class TestMain
         Run("black zones fade independently and settle at zero", BlackZones);
         Run("staggered samples ease small corrections and keep large changes responsive", StaggeredColors);
         Run("live brightness moves gradually without erasing the color", LiveBrightness);
+        Run("color balance scales channels and applies live", ColorBalance);
         Run("WLED receives zero RGB during blackout", WledBlackout);
         Run("WLED health distinguishes active sender, inactive controller and invalid reply", WledHealthStatus);
         Run("perimeter is clockwise", Perimeter);
@@ -118,6 +119,22 @@ internal static class TestMain
             previous = colors.G[0];
         }
         Equal(138, previous);
+    }
+
+    static void ColorBalance()
+    {
+        var colors = new FrameColors(1);
+        var pipeline = new ColorPipeline(1, 0, 100);
+        pipeline.SetColorBalance(90, 100, 80);
+        colors.R[0] = 200; colors.G[0] = 200; colors.B[0] = 200;
+        pipeline.Apply(colors);
+        Equal((byte)180, colors.R[0]); Equal((byte)200, colors.G[0]); Equal((byte)160, colors.B[0]);
+        var before = new AmbilightConfig();
+        var next = new AmbilightConfig { RedGain = 90 };
+        Equal(true, before.CanApplyLive(next));
+        var clamped = AmbilightConfig.Load("/path/that/does/not/exist");
+        clamped.Apply(FlatJson.Parse("{\"redGain\":10,\"blueGain\":300}"), false);
+        Equal(50, clamped.RedGain); Equal(100, clamped.BlueGain); Equal(100, clamped.GreenGain);
     }
 
     static void SideLayout()

@@ -35,6 +35,8 @@ namespace QuietAmbilight
         public bool PpiAreaSampling;
         public int Smoothing = 35;
         public int Brightness = 100;
+        // Wohnzimmer (14.12.2026): Farbabgleich je Kanal in % (live), gegen Rotstich bei Hauttönen
+        public int RedGain = 100, GreenGain = 100, BlueGain = 100;
         public bool Hdr = false;   // Wohnzimmer: Q60R liefert SDR; HDR-Umrechnung bleichte Farben aus (12.12.2026)
         public int HdrReferenceNits = 203;
         public int PpiZones = 8;
@@ -103,6 +105,9 @@ namespace QuietAmbilight
             PpiAreaSampling = Bool(v, "ppiAreaSampling", PpiAreaSampling);
             Smoothing = Int(v, "smoothing", Smoothing);
             Brightness = Int(v, "brightness", Brightness);
+            RedGain = Int(v, "redGain", RedGain);
+            GreenGain = Int(v, "greenGain", GreenGain);
+            BlueGain = Int(v, "blueGain", BlueGain);
             Hdr = Bool(v, "hdr", Hdr);
             HdrReferenceNits = Int(v, "hdrReferenceNits", HdrReferenceNits);
             PpiZones = Int(v, "ppiZones", PpiZones);
@@ -142,6 +147,7 @@ namespace QuietAmbilight
             LedInsetX = Clamp(LedInsetX, 0, 200); LedInsetY = Clamp(LedInsetY, 0, 200);
             Smoothing = Clamp(Smoothing, 0, 99);
             Brightness = Clamp(Brightness, 1, 100);
+            RedGain = Clamp(RedGain, 50, 100); GreenGain = Clamp(GreenGain, 50, 100); BlueGain = Clamp(BlueGain, 50, 100);
             HdrReferenceNits = Clamp(HdrReferenceNits, 100, 4000);
             PpiZones = Clamp(PpiZones, 4, 73);
             MqttPort = Clamp(MqttPort, 1, 65535);
@@ -176,6 +182,7 @@ namespace QuietAmbilight
             {
                 Add(b, "targetFps", TargetFps);
                 Add(b, "smoothing", Smoothing); Add(b, "brightness", Brightness);
+                Add(b, "redGain", RedGain); Add(b, "greenGain", GreenGain); Add(b, "blueGain", BlueGain);
             }
             Add(b, "hdr", Hdr); Add(b, "hdrReferenceNits", HdrReferenceNits);
             Add(b, "ppiZones", PpiZones); Add(b, "mqttEnabled", MqttEnabled);

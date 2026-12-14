@@ -87,6 +87,7 @@ namespace QuietAmbilight
         const int BlackThreshold = 8;
         int _previousWeight;
         int _brightnessTarget, _brightness;
+        int _redGain = 100, _greenGain = 100, _blueGain = 100;   // % je Kanal (Wohnzimmer 14.12.2026)
         readonly int[] _r;
         readonly int[] _g;
         readonly int[] _b;
@@ -103,6 +104,11 @@ namespace QuietAmbilight
         {
             _previousWeight = smoothing;
             _brightnessTarget = brightness << 8;
+        }
+
+        public void SetColorBalance(int redGain, int greenGain, int blueGain)
+        {
+            _redGain = redGain; _greenGain = greenGain; _blueGain = blueGain;
         }
 
         public void Apply(FrameColors colors, bool staggeredSamples = false)
@@ -131,9 +137,9 @@ namespace QuietAmbilight
                 _r[i] = Smooth(_r[i], r, weight, newWeight);
                 _g[i] = Smooth(_g[i], g, weight, newWeight);
                 _b[i] = Smooth(_b[i], b, weight, newWeight);
-                colors.R[i] = (byte)((_r[i] * _brightness + 12800) / 25600);
-                colors.G[i] = (byte)((_g[i] * _brightness + 12800) / 25600);
-                colors.B[i] = (byte)((_b[i] * _brightness + 12800) / 25600);
+                colors.R[i] = (byte)((_r[i] * _brightness * _redGain + 1280000) / 2560000);
+                colors.G[i] = (byte)((_g[i] * _brightness * _greenGain + 1280000) / 2560000);
+                colors.B[i] = (byte)((_b[i] * _brightness * _blueGain + 1280000) / 2560000);
             }
             _initialized = true;
         }

@@ -5,7 +5,7 @@
   var replyPort;
   var requests = Object.create(null);
   var nextRequestId = 0;
-  var numberFields = ['wledPort','ledTop','ledRight','ledBottom','ledLeft','ledInsetX','ledInsetY','startCorner','targetFps','sampleStride','brightness','smoothing','ppiZones','bandPercent','hdrReferenceNits','mqttPort'];
+  var numberFields = ['wledPort','ledTop','ledRight','ledBottom','ledLeft','ledInsetX','ledInsetY','startCorner','targetFps','sampleStride','brightness','redGain','greenGain','blueGain','smoothing','ppiZones','bandPercent','hdrReferenceNits','mqttPort'];
   var boolFields = ['outputEnabled','clockwise','hdr','followMovieEdges','ppiAreaSampling','mqttEnabled','mqttTls','clearMqttPassword'];
   var stringFields = ['wledIp','mqttHost','mqttUsername','mqttPassword','mqttClientId','mqttBaseTopic','mqttDiscoveryPrefix'];
   var lanAction = false;
