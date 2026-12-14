@@ -12,7 +12,7 @@ namespace QuietAmbilight
 <body><main><h1>Quiet Ambilight</h1><p>Temporäre Web-Einrichtung. Die Seite wird nach zehn Minuten automatisch abgeschaltet.</p>
 <section><h2>WLED und Streifen</h2><div class='grid'>
 <label class='toggle'>Ambilight aktiv<input id='outputEnabled' type='checkbox'></label><label>WLED-IP<input id='wledIp'></label><label>UDP-Port<input id='wledPort' type='number'></label>
-<label>LEDs oben<input id='ledTop' type='number'></label><label>LEDs rechts<input id='ledRight' type='number'></label><label>LEDs unten<input id='ledBottom' type='number'></label><label>LEDs links<input id='ledLeft' type='number'></label>
+<label>LEDs oben<input id='ledTop' type='number'></label><label>LEDs rechts<input id='ledRight' type='number'></label><label>LEDs unten<input id='ledBottom' type='number'></label><label>LEDs links<input id='ledLeft' type='number'></label><label>Einrückung oben/unten ‰ Breite<input id='ledInsetX' type='number'></label><label>Einrückung links/rechts ‰ Höhe<input id='ledInsetY' type='number'></label>
 <label>Erste LED<select id='startCorner'><option value='0'>Oben links</option><option value='1'>Oben rechts</option><option value='2'>Unten rechts</option><option value='3'>Unten links</option></select></label><label class='toggle'>Im Uhrzeigersinn<input id='clockwise' type='checkbox'></label></div>
 <div class='tests'><button id='wledCheck'>WLED-Verbindung prüfen</button><button data-color='red'>Rot</button><button data-color='green'>Grün</button><button data-color='blue'>Blau</button><button data-color='white'>Weiß</button><button data-color='off'>Aus</button><button data-color='sides'>LED-Seiten prüfen</button></div><p id='wledCheckResult' role='status'></p></section>
 <section><h2>Bild und Reaktion</h2><label class='toggle'>Filmränder automatisch verfolgen<input id='followMovieEdges' type='checkbox'></label><p>Bei schwarzen Balken folgt der Streifen dem sichtbaren Bild, etwa bei 21:9 oder 4:3.</p><label class='toggle'>Flächenabtastung (PPI)<input id='ppiAreaSampling' type='checkbox'></label><p>Mehrere nahe Messblöcke glätten einzelne Farbspitzen und Übergänge.</p><p id='captureStatus' role='status'></p><div class='grid'><label>Ziel-FPS<input id='targetFps' type='number'></label><label>Abtastschritt<input id='sampleStride' type='number'></label><label>Helligkeit %<input id='brightness' type='number'></label><label>Glättung %<input id='smoothing' type='number'></label><label>PPI-Messpunkte<input id='ppiZones' type='number'></label><label>Randtiefe %<input id='bandPercent' type='number'></label><label class='toggle'>HDR/PQ<input id='hdr' type='checkbox'></label><label>HDR-Referenz nits<input id='hdrReferenceNits' type='number'></label></div></section>
@@ -23,7 +23,7 @@ namespace QuietAmbilight
   'use strict';
   const byId = id => document.getElementById(id);
   const numbers = {
-    wledPort:[1,65535], ledTop:[0,490], ledRight:[0,490], ledBottom:[0,490], ledLeft:[0,490],
+    wledPort:[1,65535], ledTop:[0,490], ledRight:[0,490], ledBottom:[0,490], ledLeft:[0,490], ledInsetX:[0,200], ledInsetY:[0,200],
     startCorner:[0,3], targetFps:[0,120], sampleStride:[1,12], brightness:[1,100],
     smoothing:[0,99], ppiZones:[4,73], bandPercent:[1,25], hdrReferenceNits:[100,4000], mqttPort:[1,65535]
   };

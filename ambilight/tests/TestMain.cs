@@ -42,6 +42,7 @@ internal static class TestMain
         Run("unsafe NV12 sampling", Nv12Sampling);
         Run("missing chroma rows do not turn green", MissingChromaNeutral);
         Run("movie edges survive short frames with other size and empty chroma", MovieEdgesSurviveGlitchFrames);
+        Run("LED inset moves side zones under the strip", LedInset);
         Run("hot path allocates no frames", HotPathAllocations);
         Console.WriteLine("PASSED " + _passed + " FAILED " + _failed);
         if (_failed != 0) Environment.Exit(1);
@@ -460,6 +461,45 @@ internal static class TestMain
             movieSampler.Sample(frame, 3, converter, output);
             Equal(13, movieSampler.PictureInsetPercent);
             Equal(true, output.R[0] > 100 && output.R[4] > 100);
+        }
+        finally { Marshal.FreeHGlobal(py); Marshal.FreeHGlobal(pc); }
+    }
+
+    // Wohnzimmer (14.12.2026): Streifen ~2 cm kürzer als das Bild an jeder Kante. Ein heller Rahmen nur im eingerückten
+    // Bereich (links 5 % der Breite in der unteren Hälfte, oben 5 % der Höhe in der rechten Hälfte) darf die Eckzonen
+    // unten links bzw. rechts oben nur ohne Einrückung treffen.
+    static void LedInset()
+    {
+        const int width = 400, height = 200;
+        byte[] y = new byte[width * height];
+        byte[] c = new byte[width * height / 2];
+        for (int row = 0; row < height; row++)
+            for (int x = 0; x < width; x++)
+                y[row * width + x] = (x < 20 && row >= 100) || (row < 10 && x >= 200) ? (byte)235 : (byte)16;
+        Array.Fill(c, (byte)128);
+        IntPtr py = Marshal.AllocHGlobal(y.Length);
+        IntPtr pc = Marshal.AllocHGlobal(c.Length);
+        try
+        {
+            Marshal.Copy(y, 0, py, y.Length); Marshal.Copy(c, 0, pc, c.Length);
+            NativeFrame frame;
+            frame.Y = py; frame.C = pc; frame.Width = width; frame.Height = height;
+            frame.YStride = width; frame.CStride = width;
+            var converter = new ColorConverter(false, 203);
+            var plain = new FrameColors(40);
+            new ZoneSampler(40, 4, 15, 5, 15, 5).Sample(frame, 1, converter, plain);
+            var inset = new FrameColors(40);
+            new ZoneSampler(40, 4, 15, 5, 15, 5, false, 50, 50).Sample(frame, 1, converter, inset);
+            int bottomLast = 15 + 5 + 14;   // unten, letzte Zone = links unten
+            Equal(true, plain.R[bottomLast] > 100);
+            Equal(true, inset.R[bottomLast] < 20);
+            int rightFirst = 15;            // rechts, oberste Zone: ohne Einrückung y 0..40 (ein Viertel hell)
+            Equal(true, plain.R[rightFirst] > 50);
+            Equal(true, inset.R[rightFirst] < 20);
+            AmbilightConfig cfg = AmbilightConfig.Load("/path/that/does/not/exist");
+            cfg.Apply(FlatJson.Parse("{\"ledInsetX\":16,\"ledInsetY\":999}"), false);
+            Equal(16, cfg.LedInsetX); Equal(200, cfg.LedInsetY);
+            Equal(true, cfg.ToJson(false).Contains("\"ledInsetX\": 16"));
         }
         finally { Marshal.FreeHGlobal(py); Marshal.FreeHGlobal(pc); }
     }

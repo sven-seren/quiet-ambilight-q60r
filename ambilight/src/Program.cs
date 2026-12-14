@@ -178,7 +178,8 @@ namespace QuietAmbilight
                 var testColors = new FrameColors(config.ZoneCount);
                 var converter = new ColorConverter(config.Hdr, config.HdrReferenceNits);
                 var sampler = new ZoneSampler(config.ZoneCount, config.BandPercent,
-                    config.LedTop, config.LedRight, config.LedBottom, config.LedLeft, config.FollowMovieEdges);
+                    config.LedTop, config.LedRight, config.LedBottom, config.LedLeft, config.FollowMovieEdges,
+                    config.LedInsetX, config.LedInsetY);
                 var pipeline = new ColorPipeline(config.ZoneCount, config.Smoothing, config.Brightness);
                 DiagLog.SetTarget(config.DiagTarget);
                 int lastW = 0, lastH = 0; long nextDiag = 0;

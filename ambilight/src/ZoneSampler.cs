@@ -17,6 +17,8 @@ namespace QuietAmbilight
         readonly int _rightCount;
         readonly int _bottomCount;
         readonly int _leftCount;
+        readonly int _ledInsetX;   // ‰ der Bildbreite, um die die Streifen oben/unten vor den Ecken enden
+        readonly int _ledInsetY;   // ‰ der Bildhöhe, um die die Streifen links/rechts vor den Ecken enden
         ZoneRect[] _zones;
         int _width;
         int _height;
@@ -26,8 +28,11 @@ namespace QuietAmbilight
         public int PictureSideInsetPercent => _pictureEdges?.LeftRightPercent ?? 0;
 
         public ZoneSampler(int zoneCount, int bandPercent, int topCount = 0, int rightCount = 0,
-                           int bottomCount = 0, int leftCount = 0, bool followMovieEdges = false)
+                           int bottomCount = 0, int leftCount = 0, bool followMovieEdges = false,
+                           int ledInsetX = 0, int ledInsetY = 0)
         {
+            _ledInsetX = Math.Max(0, Math.Min(200, ledInsetX));
+            _ledInsetY = Math.Max(0, Math.Min(200, ledInsetY));
             _zoneCount = zoneCount;
             _bandPercent = bandPercent;
             if (followMovieEdges) _pictureEdges = new PictureEdgeDetector();
@@ -171,19 +176,25 @@ namespace QuietAmbilight
             int inset = height * PictureInsetPercent / 100, activeHeight = height - 2 * inset;
             int bandX = Math.Max(1, activeWidth * _bandPercent / 100);
             int bandY = Math.Max(1, activeHeight * _bandPercent / 100);
+            // Wohnzimmer (14.12.2026): Die Zonen entlang einer Seite verteilen sich nur über den Bereich, den die LEDs
+            // wirklich abdecken. Die Randtiefe (band) bleibt an der Bildkante.
+            int ledX = activeWidth * _ledInsetX / 1000, spanX = activeWidth - 2 * ledX;
+            int ledY = activeHeight * _ledInsetY / 1000, spanY = activeHeight - 2 * ledY;
+            int x0 = insetX + ledX, x1 = width - insetX - ledX;
+            int y0 = inset + ledY, y1 = height - inset - ledY;
             int z = 0;
             for (int i = 0; i < top; i++)
-                _zones[z++] = Rect(insetX + i * activeWidth / top, inset,
-                                   insetX + (i + 1) * activeWidth / top, inset + bandY);
+                _zones[z++] = Rect(x0 + i * spanX / top, inset,
+                                   x0 + (i + 1) * spanX / top, inset + bandY);
             for (int i = 0; i < right; i++)
-                _zones[z++] = Rect(width - insetX - bandX, inset + i * activeHeight / right, width - insetX,
-                                   inset + (i + 1) * activeHeight / right);
+                _zones[z++] = Rect(width - insetX - bandX, y0 + i * spanY / right, width - insetX,
+                                   y0 + (i + 1) * spanY / right);
             for (int i = 0; i < bottom; i++)
-                _zones[z++] = Rect(width - insetX - (i + 1) * activeWidth / bottom, height - inset - bandY,
-                                   width - insetX - i * activeWidth / bottom, height - inset);
+                _zones[z++] = Rect(x1 - (i + 1) * spanX / bottom, height - inset - bandY,
+                                   x1 - i * spanX / bottom, height - inset);
             for (int i = 0; i < left; i++)
-                _zones[z++] = Rect(insetX, height - inset - (i + 1) * activeHeight / left,
-                                   insetX + bandX, height - inset - i * activeHeight / left);
+                _zones[z++] = Rect(insetX, y1 - (i + 1) * spanY / left,
+                                   insetX + bandX, y1 - i * spanY / left);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

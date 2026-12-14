@@ -27,6 +27,10 @@ namespace QuietAmbilight
         public int SampleStride = 3;
         public int TargetFps = 60;
         public int BandPercent = 8;
+        // Wohnzimmer (14.12.2026): Streifen enden vor den Bildschirmecken. Einrückung in ‰ der Bildbreite (Streifen oben/
+        // unten, links und rechts) bzw. Bildhöhe (Streifen links/rechts, oben und unten); die Zonen liegen dann unter den LEDs.
+        public int LedInsetX;
+        public int LedInsetY;
         public bool FollowMovieEdges;
         public bool PpiAreaSampling;
         public int Smoothing = 35;
@@ -93,6 +97,8 @@ namespace QuietAmbilight
             SampleStride = Int(v, "sampleStride", SampleStride);
             TargetFps = Int(v, "targetFps", TargetFps);
             BandPercent = Int(v, "bandPercent", BandPercent);
+            LedInsetX = Int(v, "ledInsetX", LedInsetX);
+            LedInsetY = Int(v, "ledInsetY", LedInsetY);
             FollowMovieEdges = Bool(v, "followMovieEdges", FollowMovieEdges);
             PpiAreaSampling = Bool(v, "ppiAreaSampling", PpiAreaSampling);
             Smoothing = Int(v, "smoothing", Smoothing);
@@ -133,6 +139,7 @@ namespace QuietAmbilight
             SampleStride = Clamp(SampleStride, 1, 12);
             TargetFps = Clamp(TargetFps, 0, 120);
             BandPercent = Clamp(BandPercent, 1, 25);
+            LedInsetX = Clamp(LedInsetX, 0, 200); LedInsetY = Clamp(LedInsetY, 0, 200);
             Smoothing = Clamp(Smoothing, 0, 99);
             Brightness = Clamp(Brightness, 1, 100);
             HdrReferenceNits = Clamp(HdrReferenceNits, 100, 4000);
@@ -162,6 +169,7 @@ namespace QuietAmbilight
             Add(b, "mapReverse", MapReverse); Add(b, "captureWidth", CaptureWidth);
             Add(b, "captureHeight", CaptureHeight); Add(b, "sampleStride", SampleStride);
             Add(b, "bandPercent", BandPercent);
+            Add(b, "ledInsetX", LedInsetX); Add(b, "ledInsetY", LedInsetY);
             Add(b, "followMovieEdges", FollowMovieEdges);
             Add(b, "ppiAreaSampling", PpiAreaSampling);
             if (includeLiveTuning)
