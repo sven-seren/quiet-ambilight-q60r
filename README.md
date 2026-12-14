@@ -42,8 +42,13 @@ Other models are untested.
 - In WLED: enable *Force max brightness* for realtime data and set the brightness in the TV app instead,
   so the warm white preset keeps its own brightness.
 - In WLED: leave gamma correction on for realtime data (*Sync Interfaces* → *Disable realtime gamma correction*
-  unchecked). The service sends gamma-encoded video colours; without WLED's gamma (2.2) dark and mid tones look
+  unchecked). The service sends gamma-encoded video colours; without WLED's gamma dark and mid tones look
   washed out, and reds and oranges turn pink or violet.
+- Gamma value: on this setup **1.6** (*LED Preferences* → gamma for colour and brightness) looks best. With the
+  default 2.2, mid tones such as skin turned too red; much below 1.6 the violet reds come back.
+- Colour balance: the TV app has *Red %*, *Green %* and *Blue %* (50–100, applied live). Here **red 90 %**, green and
+  blue 100 % removed the remaining red cast. These values depend on the strip and the wall behind the TV, so
+  adjust them by eye.
 
 ## Build and install
 
